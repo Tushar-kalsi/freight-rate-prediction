@@ -43,8 +43,8 @@ The Loom walkthrough is sent with the submission.
 | `score.py`, `CHALLENGE.md`, `Freight_Rate_ML_Assessment.pdf` | Provided with the challenge, unchanged |
 | `validation_predictions.csv` | Deliverable: `load_id,predicted_rate` for the 12,000 loads |
 | `data/december_chart_inputs.csv` | Deliverable: the 31 December rows with `predicted_rate` filled |
-| `scorer_results/candidate_december.png` | Chart produced by `score.py`; created when you run it, and included in `REPORT.pdf` |
-| `outputs/` | Validation log and metrics, the fitted level coefficients; `report_figures.py` writes the report figures here |
+| `scorer_results/candidate_december.png` | Chart produced by `score.py` |
+| `outputs/` | Validation log and metrics, the fitted level coefficients, report figures |
 | `REPORT.pdf` | Validation and split approach, findings, December chart |
 
 ## Decisions worth knowing
