@@ -30,7 +30,7 @@ python report_figures.py  # optional: the two figures used in the report
 
 Every step is deterministic: a second run reproduces the same files. The rate model uses a fixed seed and a fixed number of boosting iterations with no early stopping. Tested with pandas 2.3.3, numpy 2.5.5 and scikit-learn 1.10.0.
 
-The Loom walkthrough is sent with the submission.
+Loom walkthrough: https://www.loom.com/share/d8eceacbcad0428db4b613a83276d6c5
 
 ## Files
 
