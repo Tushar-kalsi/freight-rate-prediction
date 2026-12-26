@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Freight Rate Prediction: Validation Report</title>
+<style>
+  @page { size: A4; margin: 15mm 15mm; }
+  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 9.8pt; line-height: 1.4; color: #1c2b2e; }
+  h1 { font-size: 18pt; margin: 0 0 2pt; color: #064A56; }
+  h2 { font-size: 12pt; margin: 13pt 0 4pt; color: #064A56; border-bottom: 1px solid #c9d6d8; padding-bottom: 2pt; }
+  p { margin: 4pt 0; }
+  .meta { color: #5c6f73; margin-bottom: 8pt; }
+  table { border-collapse: collapse; width: 100%; margin: 6pt 0; font-size: 8.8pt; }
+  th, td { border-bottom: 1px solid #d9e2e4; padding: 3pt 5pt; text-align: right; vertical-align: top; }
+  th:first-child, td:first-child { text-align: left; }
+  td.text, th.text { text-align: left; }
+  th { background: #eef3f4; }
+  tr.ours td { font-weight: 600; background: #f6faf9; }
+  img { width: 100%; margin: 4pt 0; }
+  ul { margin: 4pt 0 4pt 16pt; padding: 0; }
+  li { margin: 2pt 0; }
+  .note { color: #5c6f73; font-size: 8.4pt; }
+  h2 { break-after: avoid; }
+  p { orphans: 3; widows: 3; }
+  img, li, tr { break-inside: avoid; }
+  h2.newpage { break-before: page; }
+</style>
+</head>
+<body>
+
+<h1>Freight Rate Prediction: Validation Report</h1>
+<p class="meta">Tushar Kalsi · Machine Learning Engineer assessment · code and run instructions are in the repository README</p>
+
+<h2>Summary</h2>
+<p>The model predicts the log of the rate per mile as a market level for the date plus a per-load adjustment, then converts back and multiplies by distance. Tested on the two months after its training data ends, given that day's market index, its mean absolute percentage error is <b>3.7% to 4.2% on all rows</b> and <b>1.5% to 1.9%</b> once labels with an implausible rate per mile are set aside. One input, <code>quote_signal</code>, is left out on purpose: in the labelled data it tracks the rate itself, and in the file to predict its distribution is different and shows no such relationship.</p>
+
+<h2>What the data showed</h2>
+<ul>
+  <li><b>The loads to predict are in the future.</b> Labelled data runs 1 January to 31 October 2025; <code>validation.csv</code> covers November and December. A random split would overstate accuracy.</li>
+  <li><b>Eight cities are new.</b> 1,447 of the 12,000 validation loads touch a city absent from the labelled data. Coordinates are constant per city, so latitude and longitude can carry the geography.</li>
+  <li><b>Rate is mostly distance.</b> Median rate per mile falls with distance (about $2.65 under 330 miles, $1.89 over 2,200) and differs by equipment: Dry Van $2.05, Flatbed $2.22, Reefer $2.31.</li>
+  <li><b>The daily level has three parts.</b> With the load mix removed, the daily rate level follows the market index, rises steadily through the year, and climbs through the last month of each quarter (March, June, September) before resetting. The climb differs by equipment.</li>
+</ul>
+<img src="../outputs/daily_level_fit.png" alt="Observed and fitted daily rate level">
+<p class="note">Training fit, not a forecast: daily level in the labelled data against the fitted level model. The residual standard deviation is 0.41% and the largest daily miss is 1.1%.</p>
+
+<h2>Data-quality issues and how each was handled</h2>
+<table>
+  <tr><th>Issue</th><th>Extent</th><th class="text">Handling</th></tr>
+  <tr><td>Anomalous rates</td><td>677 of 48,000 (1.4%)</td><td class="text">340 rates are a median 3.3 times the model's fit (range 2.2 to 5.2) and 337 a median 0.29 times (0.17 to 0.44); no row falls between. Training drops them in two passes: first rows with a rate per mile outside $1 to $5 (646 rows), then rows more than 0.3 in log terms from a first fit (31 more). They look like altered labels: on these rows the quote signal still matches the model's fitted rate (correlation 0.99) and not the posted rate (0.15).</td></tr>
+  <tr><td>Negative weights</td><td>292 labelled, 145 validation</td><td class="text">Magnitudes match normal weights, so these are treated as sign errors and the absolute value is used.</td></tr>
+  <tr><td>Missing weights</td><td>300 labelled, 165 validation</td><td class="text">Left missing; the boosted model handles missing values natively.</td></tr>
+  <tr><td>Missing market index</td><td>374 labelled, 249 validation</td><td class="text">The daily mean stands in. Loads that do have a value also contribute their deviation from the daily mean, which carries a small real signal.</td></tr>
+  <tr><td>Quote signal</td><td>Whole column</td><td class="text">Not used by the model. Evidence below.</td></tr>
+  <tr><td>Distance floor</td><td>48 labelled rows, 21 validation rows at exactly 70 miles</td><td class="text">Twelve directed routes in the labelled data report exactly 70 miles, which looks like a floor. Left as is.</td></tr>
+</table>
+
+<p><b>Why <code>quote_signal</code> is excluded.</b> <code>validate.py</code> prints each of these:</p>
+<ul>
+  <li><b>In the labelled data it is the rate per mile, re-encoded month by month.</b> Among the 47,323 rows kept for training, its per-load correlation with the actual rate per mile is +0.996 or higher in January, February, March, June and September. In April, May, July and October it is −0.993 or lower: the signal is almost exactly 4.15 minus the rate per mile. In August it is −0.02. With the anomalous rates left in, the same correlations are about ±0.45.</li>
+  <li><b>In validation.csv it shows no such structure.</b> Its correlation with the predicted rate per mile is −0.01, and its spread around the same-day median is 0.22 at every distance. In the labelled data that spread runs from 0.57 under 300 miles to 0.17 between 600 and 1,200 miles, because it follows the rate.</li>
+  <li><b>A classifier separates the two files once it is included.</b> On distance, equipment and weight the AUC is 0.50. Adding the quote signal raises it to 0.70.</li>
+</ul>
+<img src="../outputs/quote_signal_drift.png" alt="Daily median quote signal against daily median rate per mile">
+<p class="note">Labelled data. Orange: daily median quote signal. Dark: daily median rate per mile. The signal tracks the rate in some months and mirrors it in others.</p>
+<p>The validation file has no labels, so what is established is that the signal there behaves like August's, not that it is useless for every load. Even inside the labelled data the feature is unreliable: added to the shape features with everything else unchanged, it moves the in-band forward error from 1.50% to 1.38%, from 1.89% to 3.11%, and from 1.55% to 1.37% across the three folds. It helps when the test months share an encoding the training months contain and hurts badly when they do not. Excluding it is the conservative choice.</p>
+
+<h2 class="newpage">Model and why</h2>
+<p><code>log(rate per mile) = level(date, market index, equipment) + shape(load)</code></p>
+<ul>
+  <li><b>Level</b> is a linear model, fitted per load, on the daily mean market index (+0.142 per unit), the load's own deviation from that mean (+0.114), days since 1 January (+0.02% a day) and a ramp across the last month of each quarter. The ramp is the day of the month divided by the days in the month, with one coefficient per equipment: +2.7% by month-end for Dry Van, +6.8% for Flatbed, +4.7% for Reefer.</li>
+  <li><b>Shape</b> is a gradient-boosted tree model (scikit-learn <code>HistGradientBoostingRegressor</code>, 500 iterations, no early stopping) on distance, equipment, weight, and pickup and delivery coordinates. It has no date input, and its target is each load's difference from that day's average in the training data.</li>
+</ul>
+<p>The level is linear because November and December lie outside the training dates and a tree cannot extend a trend. The table below shows what each ingredient is worth.</p>
+
+<h2>Validation and split approach</h2>
+<p><b>Forward-in-time folds.</b> Each fold trains on everything before a cut-off date and tests on the following two months, the same horizon as the final predictions. No fold sees labels from its test window or later. Each test day's market index is used as an input, as it is in <code>validation.csv</code>; this measures prediction given that day's market reading, not a forecast made blind on the cut-off date.</p>
+<table>
+  <tr><th>Test window (train = all earlier data)</th><th class="text">Model</th><th>MAE $, all rows</th><th>RMSE $, all rows</th><th>MAPE, all rows</th><th>MAE $, in band</th><th>MAPE, in band</th><th>Bias, in band</th></tr>
+  <tr><td rowspan="3">May to June</td><td class="text">Equipment median rate per mile</td><td>206.1</td><td>654.2</td><td>11.01%</td><td>156.1</td><td>8.98%</td><td>−2.48%</td></tr>
+  <tr><td class="text">Single boosted model, raw columns</td><td>124.1</td><td>639.0</td><td>5.09%</td><td>73.1</td><td>2.92%</td><td>−2.59%</td></tr>
+  <tr class="ours"><td class="text">Level + shape (submitted)</td><td>89.1</td><td>628.5</td><td>3.72%</td><td>37.8</td><td>1.50%</td><td>−0.63%</td></tr>
+  <tr><td rowspan="3">July to August</td><td class="text">Equipment median rate per mile</td><td>222.8</td><td>662.9</td><td>10.11%</td><td>173.3</td><td>7.99%</td><td>+3.05%</td></tr>
+  <tr><td class="text">Single boosted model, raw columns</td><td>113.9</td><td>621.7</td><td>4.93%</td><td>63.0</td><td>2.67%</td><td>+2.04%</td></tr>
+  <tr class="ours"><td class="text">Level + shape (submitted)</td><td>95.6</td><td>618.6</td><td>4.15%</td><td>44.5</td><td>1.89%</td><td>+1.28%</td></tr>
+  <tr><td rowspan="3">September to October</td><td class="text">Equipment median rate per mile</td><td>229.1</td><td>670.7</td><td>10.49%</td><td>178.1</td><td>8.13%</td><td>+3.03%</td></tr>
+  <tr><td class="text">Single boosted model, raw columns</td><td>116.6</td><td>636.6</td><td>5.02%</td><td>64.2</td><td>2.60%</td><td>−2.47%</td></tr>
+  <tr class="ours"><td class="text">Level + shape (submitted)</td><td>90.4</td><td>629.3</td><td>4.02%</td><td>37.6</td><td>1.55%</td><td>−0.49%</td></tr>
+</table>
+<p class="note">"In band" means test rows with an actual rate per mile between $1 and $5 (about 98.7% of rows); a few anomalous rates remain inside the band. All-row RMSE barely moves between models because it is dominated by the anomalous rates. Bias is total predicted over total actual, minus 1. Neither boosted model uses the quote signal; the single boosted model gets the per-load market index, month and day of month.</p>
+
+<p><b>What each part of the level model is worth</b> (in-band MAPE, same three folds):</p>
+<table>
+  <tr><th class="text">Variant</th><th>May to June</th><th>July to August</th><th>September to October</th></tr>
+  <tr class="ours"><td class="text">Submitted</td><td>1.50%</td><td>1.89%</td><td>1.55%</td></tr>
+  <tr><td class="text">Without the time trend</td><td>1.83%</td><td>2.61%</td><td>3.81%</td></tr>
+  <tr><td class="text">Without the quarter-end ramp</td><td>1.74%</td><td>4.58%</td><td>2.00%</td></tr>
+  <tr><td class="text">One ramp for all equipment</td><td>1.58%</td><td>1.88%</td><td>1.66%</td></tr>
+  <tr><td class="text">Daily market mean only (no per-load deviation)</td><td>1.52%</td><td>1.90%</td><td>1.57%</td></tr>
+</table>
+
+<p><b>Unseen cities.</b> Cities are split into five groups; every load that touches a held-out city is test. With training on the same dates (new geography only), in-band MAPE is 1.59% to 1.63% across the five groups and all-row MAPE 3.6% to 4.2%. With training also cut off before September and testing on September to October (new geography and new dates together, as in the 1,447 validation loads), in-band MAPE is 1.69% to 1.75%, all-row MAPE 3.8% to 4.7%, and bias −0.3% to −0.6%.</p>
+<p><b>By segment</b> (September to October fold, in-band rows): MAPE is 1.47% to 1.59% across equipment types and 1.50% to 2.08% across distance bands, highest for loads under 250 miles. Bias is −0.29% to −0.63% by equipment and −0.37% to −1.11% by distance band.</p>
+
+<h2>December chart</h2>
+<p>Fixed lane and load, only the date changes. The chart file has no market index, so each date takes the daily mean from <code>validation.csv</code>; the weekly wave is that index, which cycles weekly. The upward slope is the time trend plus the Dry Van quarter-end ramp.</p>
+<img src="../scorer_results/candidate_december.png" alt="December 2025 predicted load rate from score.py">
+
+<h2>Limits</h2>
+<ul>
+  <li><b>December's climb is an assumption.</b> The quarter-end ramp was seen three times (March, June, September) and there is no earlier December in the data. For this lane it adds 2.7% by 31 December and the trend adds 1.2% over November and December. If December has no ramp, late-month predictions are high by the ramp amount: up to 2.7% for Dry Van, 6.8% for Flatbed, 4.7% for Reefer. Across the submitted file the ramp adds 2.0% on average to December loads, 3.4% to loads after 21 December, and 1.1% to the file total.</li>
+  <li><b>The level can be off by 1% to 2% for weeks.</b> Out of sample, in-band bias by month was +0.7% in July, +1.9% in August, −0.1% in September and −0.9% in October. A level error of that size in November or December is plausible.</li>
+  <li><b>July to August is the weakest fold</b> (1.89%, bias +1.28%). The market index fell sharply in late July; a possible cause is that the level model, fitted on six months, had not seen a fall of that size.</li>
+  <li><b>One new city is outside the training area.</b> Laredo (195 validation loads) lies south of every training city, where the tree model can only repeat its nearest values. The city hold-out does not test that case.</li>
+  <li><b>Predictions target the typical rate.</b> If the hidden labels contain anomalous rates like the labelled data, squared-error metrics will be dominated by them. Scaling predictions up to compensate was tested and rejected: a 1.3% uplift on the September to October fold cut RMSE from 629.3 to 627.7 while raising MAE from 90.4 to 94.6.</li>
+  <li><b>Predictions depend on the batch.</b> The daily market mean is computed from all loads of that date in the file being scored.</li>
+</ul>
+
+</body>
+</html>

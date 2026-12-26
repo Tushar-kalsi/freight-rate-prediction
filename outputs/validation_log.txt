@@ -1,0 +1,81 @@
+Forward-in-time folds (train on the past, test on the next two months)
+ train < 2025-05-01 (19,110 rows)  ->  test 2025-05-01 to 2025-07-01 (9,696 rows)
+  equipment median rate per mile     all rows: MAE   206.1  RMSE   654.2  MAPE 11.01% | in-band rows: MAE  156.1  MAPE  8.98%  bias -2.48%
+  single GBM on raw columns          all rows: MAE   124.1  RMSE   639.0  MAPE  5.09% | in-band rows: MAE   73.1  MAPE  2.92%  bias -2.59%
+  level + shape (submitted model)    all rows: MAE    89.1  RMSE   628.5  MAPE  3.72% | in-band rows: MAE   37.8  MAPE  1.50%  bias -0.63%
+  submitted model + quote signal     all rows: MAE    86.3  RMSE   628.5  MAPE  3.60% | in-band rows: MAE   35.0  MAPE  1.38%  bias -0.44%
+  ablation: no time trend            all rows: MAE    97.9  RMSE   631.0  MAPE  4.03% | in-band rows: MAE   46.7  MAPE  1.83%  bias -1.42%
+  ablation: no quarter-end ramp      all rows: MAE    94.5  RMSE   629.4  MAPE  3.97% | in-band rows: MAE   43.2  MAPE  1.74%  bias -0.23%
+  ablation: one ramp for all equipment all rows: MAE    91.1  RMSE   628.4  MAPE  3.80% | in-band rows: MAE   39.8  MAPE  1.58%  bias -0.63%
+  ablation: daily market mean only   all rows: MAE    89.5  RMSE   628.6  MAPE  3.73% | in-band rows: MAE   38.2  MAPE  1.52%  bias -0.63%
+ train < 2025-07-01 (28,806 rows)  ->  test 2025-07-01 to 2025-09-01 (9,671 rows)
+  equipment median rate per mile     all rows: MAE   222.8  RMSE   662.9  MAPE 10.11% | in-band rows: MAE  173.3  MAPE  7.99%  bias +3.05%
+  single GBM on raw columns          all rows: MAE   113.9  RMSE   621.7  MAPE  4.93% | in-band rows: MAE   63.0  MAPE  2.67%  bias +2.04%
+  level + shape (submitted model)    all rows: MAE    95.6  RMSE   618.6  MAPE  4.15% | in-band rows: MAE   44.5  MAPE  1.89%  bias +1.28%
+  submitted model + quote signal     all rows: MAE   117.8  RMSE   622.2  MAPE  5.34% | in-band rows: MAE   67.1  MAPE  3.11%  bias +1.47%
+  ablation: no time trend            all rows: MAE   111.6  RMSE   626.3  MAPE  4.78% | in-band rows: MAE   60.6  MAPE  2.61%  bias -2.37%
+  ablation: no quarter-end ramp      all rows: MAE   157.4  RMSE   625.8  MAPE  6.88% | in-band rows: MAE  107.1  MAPE  4.58%  bias +4.44%
+  ablation: one ramp for all equipment all rows: MAE    95.4  RMSE   618.6  MAPE  4.14% | in-band rows: MAE   44.2  MAPE  1.88%  bias +1.26%
+  ablation: daily market mean only   all rows: MAE    96.0  RMSE   618.7  MAPE  4.16% | in-band rows: MAE   44.9  MAPE  1.90%  bias +1.27%
+ train < 2025-09-01 (38,477 rows)  ->  test 2025-09-01 to 2025-11-01 (9,523 rows)
+  equipment median rate per mile     all rows: MAE   229.1  RMSE   670.7  MAPE 10.49% | in-band rows: MAE  178.1  MAPE  8.13%  bias +3.03%
+  single GBM on raw columns          all rows: MAE   116.6  RMSE   636.6  MAPE  5.02% | in-band rows: MAE   64.2  MAPE  2.60%  bias -2.47%
+  level + shape (submitted model)    all rows: MAE    90.4  RMSE   629.3  MAPE  4.02% | in-band rows: MAE   37.6  MAPE  1.55%  bias -0.49%
+  submitted model + quote signal     all rows: MAE    86.6  RMSE   628.9  MAPE  3.85% | in-band rows: MAE   33.7  MAPE  1.37%  bias -0.53%
+  ablation: no time trend            all rows: MAE   141.8  RMSE   642.0  MAPE  6.17% | in-band rows: MAE   89.7  MAPE  3.81%  bias -3.76%
+  ablation: no quarter-end ramp      all rows: MAE   100.9  RMSE   631.8  MAPE  4.46% | in-band rows: MAE   48.3  MAPE  2.00%  bias -1.39%
+  ablation: one ramp for all equipment all rows: MAE    93.1  RMSE   629.2  MAPE  4.13% | in-band rows: MAE   40.4  MAPE  1.66%  bias -0.52%
+  ablation: daily market mean only   all rows: MAE    91.0  RMSE   629.4  MAPE  4.04% | in-band rows: MAE   38.2  MAPE  1.57%  bias -0.49%
+
+Last fold, rows inside the rate-per-mile band, by segment (MAPE % / bias %)
+ by equipment
+           rows  MAPE_pct  bias_pct
+equipment                          
+Dry Van    5281      1.59     -0.63
+Flatbed    1747      1.53     -0.42
+Reefer     2358      1.47     -0.29
+ by distance band
+              rows  MAPE_pct  bias_pct
+distance                              
+(0, 250]       545      2.08     -1.11
+(250, 500]    1511      1.53     -0.80
+(500, 1000]   2928      1.51     -0.54
+(1000, 2000]  2885      1.50     -0.37
+(2000, 4000]  1517      1.51     -0.53
+ by month
+         rows  MAPE_pct  bias_pct
+date                             
+2025-09  4611      1.44     -0.09
+2025-10  4775      1.65     -0.89
+
+City hold-out, geography only (5 groups of cities; every load touching a held-out city is test;
+training covers the same dates, so this does not test time and geography together)
+  fold 1: 13 cities held out         all rows: MAE    89.6  RMSE   620.5  MAPE  3.93% | in-band rows: MAE   39.0  MAPE  1.59%  bias -0.01%
+  fold 2: 13 cities held out         all rows: MAE    78.5  RMSE   504.7  MAPE  4.00% | in-band rows: MAE   36.5  MAPE  1.59%  bias -0.04%
+  fold 3: 13 cities held out         all rows: MAE    80.9  RMSE   586.5  MAPE  3.60% | in-band rows: MAE   34.5  MAPE  1.62%  bias -0.02%
+  fold 4: 13 cities held out         all rows: MAE    81.6  RMSE   550.3  MAPE  4.22% | in-band rows: MAE   36.1  MAPE  1.61%  bias -0.18%
+  fold 5: 12 cities held out         all rows: MAE   103.0  RMSE   697.6  MAPE  3.85% | in-band rows: MAE   47.5  MAPE  1.63%  bias +0.01%
+
+New cities and new dates together (train: before 2025-09-01, without the held-out cities;
+test: from 2025-09-01, loads touching a held-out city)
+  group 1: 3,720 test loads          all rows: MAE    93.3  RMSE   609.7  MAPE  3.81% | in-band rows: MAE   41.2  MAPE  1.69%  bias -0.29%
+  group 2: 3,103 test loads          all rows: MAE    88.3  RMSE   546.7  MAPE  4.65% | in-band rows: MAE   39.5  MAPE  1.70%  bias -0.48%
+  group 3: 3,764 test loads          all rows: MAE   106.8  RMSE   743.2  MAPE  3.95% | in-band rows: MAE   38.9  MAPE  1.75%  bias -0.58%
+  group 4: 3,080 test loads          all rows: MAE    81.8  RMSE   561.3  MAPE  4.50% | in-band rows: MAE   35.1  MAPE  1.69%  bias -0.47%
+  group 5: 3,589 test loads          all rows: MAE   108.1  RMSE   722.2  MAPE  4.33% | in-band rows: MAE   48.9  MAPE  1.69%  bias -0.34%
+
+Input drift check: labelled data against validation.csv
+  distance, equipment, weight          AUC 0.504
+  + per-load market index noise        AUC 0.504
+  + quote signal vs same-day median    AUC 0.702
+  Spread (sd) of quote signal around the same-day median, by distance band
+    labelled   (0, 300]: 0.565  (300, 600]: 0.290  (600, 1200]: 0.166  (1200, 4000]: 0.212
+    validation (0, 300]: 0.219  (300, 600]: 0.220  (600, 1200]: 0.220  (1200, 4000]: 0.220
+  Labelled data, 47,323 training rows: per-load correlation of quote signal with rate per mile, by month
+    1: +0.996  2: +0.996  3: +0.997  4: -0.993  5: -0.994  6: +0.997  7: -0.994  8: -0.020  9: +0.997  10: -0.994
+  Same, on all labelled rows including anomalous rates
+    1: +0.447  2: +0.479  3: +0.486  4: -0.472  5: -0.459  6: +0.477  7: -0.468  8: -0.014  9: +0.481  10: -0.434
+  Labelled data: correlation of daily median quote signal with the daily rate, by month
+    1: +0.87  2: +0.90  3: +0.97  4: -0.94  5: -0.84  6: +0.94  7: -0.94  8: -0.04  9: +0.81  10: -0.91
+
+Saved outputs/validation_metrics.json
